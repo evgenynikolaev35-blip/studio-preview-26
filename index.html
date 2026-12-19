@@ -13,7 +13,7 @@ async function openPreview(){
  if(!secret){status.textContent='Для просмотра откройте полную ссылку.';return}
  const bytes=Uint8Array.from(atob(secret.replaceAll('-','+').replaceAll('_','/')), c=>c.charCodeAt(0));
  const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
- const revision='1797676716316';
+ const revision='1797677582259';
  async function decrypt(file){
    const response=await fetch(file+'?v='+revision,{cache:'no-store'});
    if(!response.ok)throw Error('File unavailable');
