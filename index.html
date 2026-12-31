@@ -13,7 +13,7 @@ async function openPreview(){
  if(!secret){status.textContent='Для просмотра откройте полную ссылку.';return}
  const bytes=Uint8Array.from(atob(secret.replaceAll('-','+').replaceAll('_','/')), c=>c.charCodeAt(0));
  const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
- const revision='1798725930923';
+ const revision='1798726496326';
  async function decrypt(file){
    const response=await fetch(file+'?v='+revision,{cache:'no-store'});
    if(!response.ok)throw Error('File unavailable');
@@ -30,16 +30,26 @@ async function openPreview(){
  const script=document.createElement('script');
  script.textContent=js;
  document.body.append(script);
- const clips=new IntersectionObserver(entries=>{
-   for(const {isIntersecting,target} of entries){
-     if(!isIntersecting)continue;
-     clips.unobserve(target);
-     decrypt(target.dataset.clip).then(data=>{
-       target.src=URL.createObjectURL(new Blob([data],{type:'video/mp4'}));
-     }).catch(()=>{target.replaceWith('Не удалось загрузить видео. Обновите страницу.')});
+ document.querySelectorAll('video[data-clip]').forEach(v=>{
+   const btn=document.createElement('button');
+   btn.type='button';
+   btn.textContent='▶  Смотреть видео';
+   btn.style.cssText='display:block;background:#ead0ff;color:#21152c;padding:12px 14px;border:0;border-radius:24px;margin:12px 0;cursor:pointer;font:600 14px system-ui';
+   v.controls=false;
+   v.style.cursor='pointer';
+   v.parentElement.querySelector('figcaption a').before(btn);
+   async function load(){
+     if(btn.disabled||v.src)return;
+     btn.disabled=true;btn.textContent='Загрузка…';
+     try{
+       const data=await decrypt(v.dataset.clip);
+       v.src=URL.createObjectURL(new Blob([data],{type:'video/mp4'}));
+       v.controls=true;btn.remove();v.removeEventListener('click',load);
+       v.play().catch(()=>{});
+     }catch{btn.disabled=false;btn.textContent='Повторить загрузку'}
    }
- },{rootMargin:'900px'});
- document.querySelectorAll('video[data-clip]').forEach(v=>clips.observe(v));
+   btn.onclick=load;v.addEventListener('click',load);
+ });
  document.getElementById(supplied)?.scrollIntoView();
 }
 openPreview().catch(()=>{status.textContent='Проверьте ссылку и обновите страницу.'});
